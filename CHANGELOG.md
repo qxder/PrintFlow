@@ -1,5 +1,12 @@
 # Changelog
 
+## 0.2.0
+
+- Add a browser-local print workspace with real before-and-after previews, cancellable exports, and a GitHub Pages build.
+- Add a bilingual Windows desktop app with drag-and-drop, a printable sheet preview, two themes, saved settings, and a portable x64 build.
+- Add automatic A4 direction to all interfaces while preserving the CLI's default and existing flags.
+- Improve grayscale separation of some warm and cool tones, and share layout and enhancement fixtures across the Python and browser engines.
+
 ## 0.1.0
 
 - Add a local CLI for PDF lecture handouts with original color, standard grayscale, and enhanced grayscale.

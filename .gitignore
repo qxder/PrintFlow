@@ -231,3 +231,4 @@ tmp/
 /web/public/pdf-assets/
 /web/test-results/
 /web/playwright-report/
+!/packaging/printflow.manifest
