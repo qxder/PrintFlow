@@ -2,17 +2,40 @@
 
 [English](README.md) | [简体中文](README.zh-CN.md)
 
-[Try online](https://qxder.github.io/PrintFlow/) · [Download for Windows](https://github.com/qxder/PrintFlow/releases) · [User guide](docs/user-guide.md)
+[Try online](https://qxder.github.io/PrintFlow/) · [Windows releases](https://github.com/qxder/PrintFlow/releases) · [User guide](docs/user-guide.md) · [Business requirements and delivery](docs/business-requirements.md)
 
-PrintFlow prepares lecture PDFs for black-and-white printing and fits multiple slides onto each A4 sheet. It is built for students printing reference material for an open-book exam. Use PrintFlow in a browser, as a Windows desktop app, or from the command line. All three process documents locally and work without accounts or paid services. The web and desktop apps follow the browser or Windows display language on first use. Choose **English** or **简体中文** in the toolbar to switch immediately and save your preference. In-app help follows the same choice.
+PrintFlow turns lecture PDFs into A4 handouts for open-book exams. It combines black-and-white enhancement, several slides per sheet, and a preview of the finished layout in one workflow. The web app, Windows app, and command line all process documents on your device.
 
-## PrintFlow Web
+## Why PrintFlow exists
 
-![PrintFlow Web showing original and enhanced previews of a four-up A4 sheet](docs/web-print-preview.png)
+PrintFlow grew out of the developer's own open-book exam preparation. Lecture decks ran to many pages, and printing one slide per sheet used a lot of paper. Colored highlights, pale text, and some charts became harder to read in black and white, while dark slide backgrounds used more toner. Adjusting pages per sheet, orientation, and margins by hand took time, and it was difficult to compare the finished result. Some online converters also required uploading course material.
 
-Drop a PDF or choose the sample lecture. Choose the processing mode, pages per sheet, and paper direction. The side-by-side preview renders your actual settings. Use the sheet controls to check the handout, then choose **Download PDF**. On smaller screens the previews [stack vertically](docs/web-mobile-preview.png).
+The goal is to let students check a handout before printing, fitting it onto fewer sheets while leaving enough room for small text. This firsthand experience is the basis for the [business requirements and validation plan](docs/business-requirements.md).
 
-To run the web app locally, use Node.js 24 LTS.
+## From lecture slides to a handout
+
+1. Open a local PDF or load the original five-slide sample in the web app.
+2. Choose **Original** to retain color and existing selectable text, **Grayscale** for standard gray, or **Enhanced** for pale detail and broadly uniform dark backgrounds.
+3. Fit **1, 2, 4, or 8** slides onto each A4 page. Choose automatic or manual orientation and adjust margins, spacing, and borders.
+4. Inspect the preview, including the last page. Export the PDF, then print on A4 at actual size with one PDF page per sheet. PrintFlow has already arranged the slides.
+
+The web app compares original and processed previews side by side on wide screens. Windows uses an **Original** toggle. Both interfaces switch between English and Simplified Chinese and remember the selection.
+
+![The same lecture slides in original color, standard grayscale, and enhanced mode on Windows and the web](docs/print-comparison-v02.png)
+
+The comparison uses actual PDF exports. In the example, four-up layout places five slides on two A4 PDF pages, with only the final slide on the second page. The comparison illustrates on-screen output. Toner savings and small-text legibility still need physical print testing. [Original lecture](examples/lecture-demo.pdf) · [Web preview](docs/web-print-preview.png) · [Windows preview](docs/desktop-print-preview.png) · [Narrow-screen preview](docs/web-mobile-preview.png)
+
+## Getting started
+
+| Entry point | How to use it |
+| --- | --- |
+| Web | Open the online app in a supported browser and load a local PDF. [Open PrintFlow Web](https://qxder.github.io/PrintFlow/) |
+| Windows | Extract the complete x64 portable ZIP and open `PrintFlow.exe` with its accompanying folders. If a ZIP is unavailable in Releases, build it from the source checkout. [Releases](https://github.com/qxder/PrintFlow/releases) · [Windows packaging](docs/desktop-packaging.md) |
+| CLI | Use Python 3.12 and uv to convert PDFs with repeatable parameters. [Run from source](#run-from-source) |
+
+### Run from source
+
+Use Node.js 24 LTS. From the repository root, start the web app, then open `http://localhost:5173/PrintFlow/`. To check a production build, run `npm run build` and `npm run preview`, then open `http://localhost:4173/PrintFlow/`.
 
 ```powershell
 cd web
@@ -20,109 +43,39 @@ npm ci
 npm run dev
 ```
 
-Open `http://localhost:5173/PrintFlow/`. To test the static production site, run `npm run build` and `npm run preview`, then open `http://localhost:4173/PrintFlow/`. The build output is `web/dist/`. The [Pages workflow](.github/workflows/pages.yml) targets [the GitHub Pages project URL](https://qxder.github.io/PrintFlow/) when Pages is enabled with GitHub Actions as the source. The local production preview works before deployment.
-
-## Windows desktop app
-
-![Windows desktop PrintFlow in Chinese on a 150 percent display, previewing an enhanced A4 handout](docs/desktop-print-preview.png)
-
-Extract the complete portable ZIP and run `PrintFlow.exe` inside the `PrintFlow` folder. Keep the `_internal` and `licenses` folders beside it. The Windows x64 build runs without Python, uv, Git, or administrator privileges. Import a PDF, configure the layout, choose an output path, and select **Export PDF**. The app remembers print settings and recent files on your device and lets you switch language and theme.
-
-Launch from a source checkout or build the portable ZIP with Python 3.12 and uv.
+To run the Windows app from the repository root, use Python 3.12 and uv.
 
 ```powershell
-uv sync --locked --extra desktop
+uv sync --locked --extra desktop --python 3.12
 uv run --locked --extra desktop printflow-gui
-
-uv sync --locked --extra desktop --group bundle
-uv run --locked --extra desktop --group bundle python packaging/build_windows.py
 ```
 
-The build writes `artifacts/PrintFlow/PrintFlow.exe` and `artifacts/PrintFlow-0.2.0-windows-x64.zip` on x64 Windows. See the [desktop build and verification notes](docs/desktop-packaging.md).
-
-## See the output
-
-![Original color, grayscale, and enhanced slides from actual Windows and browser exports](docs/print-comparison-v02.png)
-
-The comparison uses crops from A4 exports of the five-slide [original lecture](examples/lecture-demo.pdf). Enhanced mode deepens pale notes and shifts a uniform dark slide to a light background. Windows and the web use the same enhancement and A4 layout rules. Their renderers can produce small differences in fonts, antialiasing, and color conversion. The original v0.1.0 exports remain available in [color](output/pdf/lecture-original.pdf), [grayscale](output/pdf/lecture-grayscale.pdf), and [enhanced grayscale](output/pdf/lecture-enhanced.pdf).
-
-## CLI on Windows
-
-Use Git, [uv](https://docs.astral.sh/uv/getting-started/installation/), and Python 3.12. If uv needs to install Python, run `uv python install 3.12` first.
+Or export the sample from the command line.
 
 ```powershell
-git clone https://github.com/qxder/PrintFlow.git
-cd PrintFlow
 uv sync --locked --no-dev --python 3.12
-uv run --locked --no-dev printflow --version
-```
-
-### Make a handout
-
-```powershell
 uv run --locked --no-dev printflow "examples/lecture-demo.pdf" -o "Exam handout.pdf" --nup 4 --mode enhanced --paper a4 --orientation auto --dpi 300 --border
-uv run --locked --no-dev printflow "Lecture notes.pdf" -o "Color handout.pdf" --nup 2 --mode original
 uv run --locked --no-dev printflow --help
 ```
 
-Omitting `-o` saves `<input stem>-printflow.pdf` beside the input. Quote filenames with spaces. PrintFlow reports progress and refuses to overwrite any existing file, including the source. Open the result in your PDF viewer and choose A4, actual size, and one PDF page per sheet. The exported PDF already contains the multiple-slide layout.
+The CLI defaults to one page per sheet and portrait orientation. Omitting `-o` writes a new file beside the input with the suffix `-printflow.pdf`. It protects existing files from being overwritten. [Print settings](docs/user-guide.md)
 
-| Option | Choices and defaults |
-| --- | --- |
-| `--mode` | `original` keeps color, vector artwork, and existing selectable text. `grayscale` converts to standard gray. `enhanced` (default) targets pale print details and dominant dark backgrounds. |
-| `--nup` | `1` (default), `2`, `4`, `8` pages per sheet. Slides fill left to right, then top to bottom, with their original aspect ratio. Unused cells stay empty. |
-| `--paper`, `--orientation` | A4. The CLI defaults to `portrait` and also accepts `landscape` and `auto`. Web and desktop default to auto. |
-| `--margin`, `--gap`, `--border` | Outer margin of `10` mm, gap of `4` mm, and an optional border around the fitted slide. |
-| `--dpi` | `150`, `300` (default), or `600` for raster modes, measured at the output's printed size. |
-| `--contrast`, `--emphasis` | `0` to `2`, default `1` each. Adjust local contrast and color emphasis in enhanced mode. Dark background detection remains active at zero. |
+## Technical design
 
-## How enhanced mode works
+The web app uses PDF.js, pdf-lib, and a TypeScript worker. The desktop app and CLI share a Python pipeline using PDFium and pypdf. Preview and export use the same layout and processing logic within each interface. Shared layout and tone fixtures check both implementations. PDF renderers can differ in font rendering, antialiasing, and color conversion. [Technical solution and trade-offs](docs/business-requirements.md#technical-solution)
 
-PrintFlow estimates the brightness around each pixel. It darkens strokes that are already slightly darker than their surroundings, then applies a smaller adjustment using color saturation and brightness. This can make pale text easier to read while retaining gray levels inside charts and light highlight blocks. When a fairly uniform dark tone covers most of the slide and its perimeter, PrintFlow reverses that slide's light-dark relationship so the background takes less ink.
+Grayscale and enhanced exports are rasterized. Similar colors may remain hard to distinguish, and higher DPI cannot restore detail missing from the source. Exports contain static page content, and encrypted PDFs require an unlocked copy. Web processing caps input at 128 MiB and compressed output at 384 MiB. Some devices can reach their own limits sooner. [Troubleshooting](docs/user-guide.md#troubleshooting)
 
-The algorithm gives some similarly bright warm and cool chart colors distinct gray values. Auto orientation compares the two A4 layouts for all pages, weighting the relative size of each fitted page before total filled area. Both apps preview a sheet produced by their export engine and render sequentially in the background. The browser uses PDF.js, pdf-lib and TypeScript in a Worker. The Windows GUI and CLI use the Python engine with PDFium and pypdf.
+## Project delivery
 
-## Known limitations
-
-- Grayscale and enhanced output are rasterized. Text search, selection, and copying are unavailable in those exports. Higher DPI can improve rasterization of vector text, but cannot recover details missing from the source image.
-- Enhancement uses visual heuristics. Colors with similar gray values can remain hard to distinguish, some photographs and small text may look better in grayscale, and dark panels on otherwise light pages may remain dark.
-- PrintFlow exports static page content. Interactive forms, annotations, links, and bookmarks are omitted. Encrypted PDFs require an unlocked copy.
-- The browser requires Web Workers, OffscreenCanvas and CompressionStream. Edge was used for the local acceptance run. Web input is capped at 128 MiB and compressed output at 384 MiB. A 600 DPI export can reach device limits even below those caps. The desktop raster writer writes directly to disk and supports larger output.
-- Documents with uncommon PDF graphics, fonts or rendering features may differ between the remapped output and the source.
-
-## Development and roadmap
-
-```powershell
-uv sync --locked
-uv run --locked pytest
-cd web
-npm ci
-npm test
-npm run build
-npx playwright install chromium
-npm run test:browser
-```
+Each requirement has an observable acceptance check. GitHub Actions run Python and web checks and publish the static web build from `main` when Pages is configured. The Windows portable ZIP has a separate build and smoke-test procedure. [Acceptance and release workflow](docs/business-requirements.md#delivery-workflow) · [CI](.github/workflows/ci.yml) · [Pages workflow](.github/workflows/pages.yml) · [Changelog](CHANGELOG.md)
 
 | Path | Purpose |
 | --- | --- |
-| `web/` | Browser app, Worker, static build, and browser tests |
-| `src/printflow/` | Desktop UI, command line, PDF pipeline, layout, and enhancement |
-| `tests/` | Python regression tests and shared layout and tone fixtures |
-| `packaging/` | Windows portable build and notices |
-| `examples/` | Original lecture PDF and sample generator |
-| `output/pdf/` | Printable PDFs generated from the original lecture |
-| `docs/` | Visual comparison and dependency licensing |
-| `.github/workflows/` | Python and web CI and GitHub Pages deployment |
+| [`web/`](web/) | Browser interface, PDF worker, static build, and browser tests |
+| [`src/printflow/`](src/printflow/) | Windows interface, CLI, PDF pipeline, layout, and enhancement |
+| [`tests/`](tests/) | Python regression tests and shared layout and tone fixtures |
+| [`examples/`](examples/) and [`output/pdf/`](output/pdf/) | Original lecture, PDF samples, and sample generator |
+| [`packaging/`](packaging/) and [`docs/`](docs/) | Portable build, requirements, guides, and project evidence |
 
-The next iteration should test the algorithm on physical black-and-white prints of openly licensed or original slides, especially pale text, dark panels and similar-tone chart colors. Use the findings to tune defaults and decide whether a photo-friendly preset is worthwhile.
-
-To regenerate the examples, download the [Noto Sans SC TrueType font](https://github.com/google/fonts/tree/main/ofl/notosanssc), save it as `NotoSansSC.ttf`, and choose new paths for the generated PDFs.
-
-```powershell
-uv sync --locked --group examples
-uv run --locked --group examples python examples/make_demo.py --font NotoSansSC.ttf --source "Demo lecture.pdf" --proof-dir "Demo proofs" --comparison "Demo proofs/comparison.png"
-```
-
-## License
-
-PrintFlow uses the [MIT License](LICENSE). See [third-party licensing](docs/dependency-licenses.md) for dependencies and the demo's embedded font. Release changes are listed in [CHANGELOG.md](CHANGELOG.md).
+PrintFlow is distributed under the [MIT License](LICENSE). [Third-party licensing](docs/dependency-licenses.md)
