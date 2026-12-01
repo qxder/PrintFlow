@@ -5,9 +5,9 @@ from pathlib import Path
 import sys
 
 from . import __version__
-from .layout import Layout
+from .layout import resolve_layout
 from .pdf_io import PrintFlowError
-from .pipeline import DPIS, MODES, convert_pdf
+from .pipeline import DPIS, MODES, convert_pdf, inspect_pdf
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -17,7 +17,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--mode", choices=MODES, default="enhanced", help="processing mode (default: enhanced)")
     parser.add_argument("--nup", type=int, choices=(1, 2, 4, 8), default=1, help="pages per sheet (default: 1)")
     parser.add_argument("--paper", choices=("a4",), default="a4", help="paper size (default: a4)")
-    parser.add_argument("--orientation", choices=("portrait", "landscape"), default="portrait",
+    parser.add_argument("--orientation", choices=("portrait", "landscape", "auto"), default="portrait",
                         help="sheet orientation (default: portrait)")
     parser.add_argument("--dpi", type=int, choices=DPIS, default=300, help="raster resolution (default: 300)")
     parser.add_argument("--margin", type=float, default=10, metavar="MM", help="outer margins (default: 10 mm)")
@@ -39,7 +39,9 @@ def main(argv: list[str] | None = None) -> int:
                   file=sys.stderr, end="" if interactive and done < total else "\n", flush=True)
 
     try:
-        convert_pdf(args.input, output, layout=Layout(args.nup, args.orientation, args.margin, args.gap),
+        sizes = inspect_pdf(args.input)[1] if args.orientation == "auto" else []
+        layout = resolve_layout(args.nup, args.orientation, args.margin, args.gap, sizes)
+        convert_pdf(args.input, output, layout=layout,
                     mode=args.mode, dpi=args.dpi, contrast=args.contrast, emphasis=args.emphasis,
                     border=args.border, progress=progress)
     except ValueError as exc:

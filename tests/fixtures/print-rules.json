@@ -1,0 +1,265 @@
+{
+  "layout": [
+    {
+      "name": "wide slides favor landscape",
+      "sizes": [
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 720,
+          "height": 405
+        }
+      ],
+      "orientation": "landscape"
+    },
+    {
+      "name": "tall slides favor portrait",
+      "sizes": [
+        {
+          "width": 405,
+          "height": 720
+        },
+        {
+          "width": 405,
+          "height": 720
+        },
+        {
+          "width": 405,
+          "height": 720
+        },
+        {
+          "width": 405,
+          "height": 720
+        },
+        {
+          "width": 405,
+          "height": 720
+        }
+      ],
+      "orientation": "portrait"
+    },
+    {
+      "name": "mixed lecture sizes",
+      "sizes": [
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 720,
+          "height": 405
+        },
+        {
+          "width": 480,
+          "height": 600
+        },
+        {
+          "width": 640,
+          "height": 480
+        },
+        {
+          "width": 720,
+          "height": 405
+        }
+      ],
+      "orientation": "landscape"
+    },
+    {
+      "name": "square ties are portrait",
+      "sizes": [
+        {
+          "width": 400,
+          "height": 400
+        }
+      ],
+      "orientation": "portrait"
+    }
+  ],
+  "tones": [
+    {
+      "name": "light strokes and similarly bright chart fills",
+      "width": 240,
+      "height": 180,
+      "background": [
+        255,
+        255,
+        255
+      ],
+      "tiles": [
+        [
+          16,
+          22,
+          120,
+          4,
+          [
+            210,
+            140,
+            140
+          ]
+        ],
+        [
+          16,
+          42,
+          120,
+          4,
+          [
+            153,
+            159,
+            205
+          ]
+        ],
+        [
+          16,
+          62,
+          120,
+          4,
+          [
+            189,
+            189,
+            189
+          ]
+        ],
+        [
+          16,
+          87,
+          110,
+          20,
+          [
+            255,
+            244,
+            155
+          ]
+        ],
+        [
+          154,
+          26,
+          29,
+          130,
+          [
+            220,
+            120,
+            110
+          ]
+        ],
+        [
+          193,
+          46,
+          29,
+          110,
+          [
+            75,
+            170,
+            245
+          ]
+        ]
+      ],
+      "probes": [
+        [
+          2,
+          2,
+          255
+        ],
+        [
+          60,
+          23,
+          89
+        ],
+        [
+          60,
+          43,
+          92
+        ],
+        [
+          60,
+          63,
+          136
+        ],
+        [
+          66,
+          96,
+          235
+        ],
+        [
+          167,
+          100,
+          139
+        ],
+        [
+          205,
+          100,
+          156
+        ]
+      ]
+    },
+    {
+      "name": "light glyphs on a uniform dark slide",
+      "width": 240,
+      "height": 180,
+      "background": [
+        24,
+        37,
+        57
+      ],
+      "tiles": [
+        [
+          22,
+          24,
+          100,
+          4,
+          [
+            255,
+            255,
+            255
+          ]
+        ],
+        [
+          22,
+          54,
+          100,
+          4,
+          [
+            167,
+            202,
+            255
+          ]
+        ]
+      ],
+      "probes": [
+        [
+          2,
+          2,
+          255
+        ],
+        [
+          55,
+          25,
+          0
+        ],
+        [
+          55,
+          55,
+          8
+        ],
+        [
+          120,
+          140,
+          255
+        ]
+      ]
+    }
+  ]
+}

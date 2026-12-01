@@ -4,7 +4,7 @@ build-backend = "uv_build"
 
 [project]
 name = "printflow"
-version = "0.1.0"
+version = "0.2.0"
 description = "Prepare lecture PDFs for black-and-white printing and A4 handouts."
 readme = "README.md"
 requires-python = ">=3.12"
@@ -23,9 +23,16 @@ Repository = "https://github.com/qxder/PrintFlow"
 [project.scripts]
 printflow = "printflow.cli:main"
 
+[project.gui-scripts]
+printflow-gui = "printflow.desktop:main"
+
+[project.optional-dependencies]
+desktop = ["tkinterdnd2>=0.6.4,<0.7"]
+
 [dependency-groups]
 dev = ["pytest>=8,<10"]
 examples = ["reportlab>=4.4,<5"]
+bundle = ["pyinstaller>=6.20,<7"]
 
 [tool.pytest.ini_options]
 testpaths = ["tests"]

@@ -1,7 +1,8 @@
 """Fit displayed PDF pages into an A4 grid in PDF points."""
 
+from collections.abc import Sequence
 from dataclasses import dataclass
-from math import isfinite
+from math import isfinite, sqrt
 
 POINTS_PER_MM = 72 / 25.4
 A4 = (210 * POINTS_PER_MM, 297 * POINTS_PER_MM)
@@ -65,3 +66,31 @@ class Layout:
         x = margin + column * (cell_width + gap) + (cell_width - placed_width) / 2
         y = self.sheet_size[1] - margin - row * (cell_height + gap) - cell_height
         return Rect(x, y + (cell_height - placed_height) / 2, placed_width, placed_height)
+
+
+def resolve_layout(nup: int, orientation: str, margin: float, gap: float,
+                   sizes: Sequence[tuple[float, float]]) -> Layout:
+    """Favor legibility across pages, then total content area, with a stable portrait tie."""
+    if orientation != "auto":
+        return Layout(nup, orientation, margin, gap)
+    candidates = []
+    for direction in GRIDS:
+        try:
+            candidates.append(Layout(nup, direction, margin, gap))
+        except ValueError:
+            continue
+    if not candidates:
+        raise ValueError("Margin and gap leave no space for pages on the A4 sheet.")
+    if len(candidates) == 1:
+        return candidates[0]
+    portrait, landscape = candidates
+    readable = area = available = 0.0
+    for width, height in sizes:
+        p, l = portrait.place(0, width, height), landscape.place(0, width, height)
+        pa, la = p.width * p.height, l.width * l.height
+        best = max(pa, la)
+        readable += sqrt(la / best) - sqrt(pa / best)
+        area += la - pa
+        available += best
+    score = 0.75 * readable / len(sizes) + 0.25 * area / available if sizes else 0
+    return landscape if score > 1e-9 else portrait

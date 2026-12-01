@@ -1,0 +1,33 @@
+import type { en } from './en.ts';
+
+export const zh: typeof en = {
+  name: '简体中文', locale: 'zh-CN', language: '界面语言', local: '仅在此设备处理', settings: '打印设置',
+  description: 'PrintFlow 在浏览器本地处理 PDF，生成适合 A4 纸张的打印版。',
+  file: '课件文件', drop: '拖入 PDF，或点击选择', change: '更换 PDF', demo: '载入示例课件',
+  sampleName: '热传递.pdf',
+  printMode: '处理模式', original: '原始', grayscale: '普通灰度', enhanced: '增强黑白',
+  layout: '纸张与排版', nup: '每张纸页数', orientation: 'A4 方向', auto: '自动', portrait: '纵向', landscape: '横向',
+  dpi: '输出分辨率', margin: '边距 (mm)', gap: '间距 (mm)', border: '添加页面边框',
+  enhance: '增强细节', contrast: '对比度', emphasis: '重点增强',
+  download: '下载 PDF', preview: '打印预览', compare: '并排对比', fit: '适应窗口',
+  prev: '上一张纸', next: '下一张纸', page: '纸张页码', zoom: '缩放', before: '原始效果', after: '处理效果',
+  emptyTitle: '选择 PDF 后查看打印效果', emptyBody: '预览会使用当前纸张、排版和处理参数。',
+  loading: '正在读取 PDF…', preparing: '正在生成打印预览…', exporting: '正在生成 PDF…',
+  cancel: '取消', canceled: '已取消。', downloaded: 'PDF 已生成。', loadingDemo: '正在载入示例…',
+  spacing: '边距或间距过大，纸张上没有可用空间。', encrypted: 'PDF 已加密，请使用已解锁的副本。',
+  damaged: '无法读取 PDF，文件可能已损坏。', empty: 'PDF 没有页面。',
+  browser: '此浏览器缺少本地 PDF 处理能力，请使用当前版本的 Edge、Chrome 或 Firefox。',
+  inputLimit: '文件超过网页版 128 MiB 输入上限。请拆分文件或使用桌面版。',
+  outputLimit: '生成的 PDF 超过网页版 384 MiB 输出上限。请降低 DPI、拆分文件或使用桌面版。',
+  canvasLimit: '单页渲染超过浏览器处理范围。请降低 DPI 或改用桌面版。',
+  processing: '处理失败。请检查文件、使用较低 DPI，或尝试桌面版。',
+  demoFailed: '无法载入示例课件。你仍可以打开设备上的 PDF。',
+  help: '帮助', guide: 'PrintFlow 快速入门', close: '关闭',
+  helpSteps: [
+    '选择本地 PDF 或载入示例课件。PDF 由当前浏览器在本机处理。',
+    '选择原始模式保留颜色和可选择文字，选择普通灰度转为黑白，或选择增强黑白提高打印对比度。',
+    '设置每张纸的页数和 A4 方向。自动方向会根据课件排版。下载前可以翻页检查每张纸。',
+    '下载 PDF 后，使用 A4 纸张并按实际大小打印。打印对话框请选择每张纸一页，因为多页合一已完成。',
+  ],
+  summary: (pages: number, sheets: number) => `${pages} 页课件 · ${sheets} 张纸`,
+};

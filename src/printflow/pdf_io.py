@@ -16,6 +16,10 @@ from .layout import Rect
 class PrintFlowError(Exception):
     """A document or filesystem problem that can be shown to the CLI user."""
 
+    def __init__(self, message: str, *, code: str = "failure") -> None:
+        super().__init__(message)
+        self.code = code
+
 
 @dataclass(frozen=True)
 class PageSize:
@@ -24,7 +28,7 @@ class PageSize:
 
     def __post_init__(self) -> None:
         if any(not isfinite(value) or value <= 0 for value in (self.width, self.height)):
-            raise PrintFlowError("The PDF contains a page with invalid dimensions.")
+            raise PrintFlowError("The PDF contains a page with invalid dimensions.", code="page_geometry")
 
     @property
     def orientation(self) -> str:
@@ -36,7 +40,7 @@ class PageSize:
 def read_header(source: BinaryIO) -> bytes:
     match = re.search(rb"%PDF-[0-9]\.[0-9]", source.read(1024))
     if match is None:
-        raise PrintFlowError("The input is not a valid PDF or its header is damaged.")
+        raise PrintFlowError("The input is not a valid PDF or its header is damaged.", code="damaged")
     source.seek(0)
     return match.group()
 
@@ -106,7 +110,8 @@ class RasterPdfWriter:
         start = self.stream.tell()
         count = len(self.offsets)
         if start >= 10_000_000_000:
-            raise PrintFlowError("The raster output exceeds the 10 GB PDF limit. Split the input or lower the DPI.")
+            raise PrintFlowError("The raster output exceeds the 10 GB PDF limit. Split the input or lower the DPI.",
+                                 code="output_limit")
         self.stream.write(f"xref\n0 {count}\n0000000000 65535 f \n".encode("ascii"))
         for offset in self.offsets[1:]:
             self.stream.write(f"{offset:010d} 00000 n \n".encode("ascii"))
