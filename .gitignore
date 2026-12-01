@@ -221,3 +221,7 @@ __marimo__/
 
 # Streamlit
 .streamlit/secrets.toml
+
+# PrintFlow local tools and generated scratch files
+.uv-cache/
+tmp/
