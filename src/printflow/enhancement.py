@@ -45,7 +45,11 @@ def enhance(rgb: Image.Image, dpi: int, contrast: float, emphasis: float) -> Ima
         # Favor colored foreground strokes over large fills and preserve bright highlighter washes.
         foreground = np.clip(darker / 0.18, 0, 1)
         headroom = np.clip((0.98 - tone) / 0.42, 0, 1)
-        accent_gain = 0.19 * color * (0.25 + 0.75 * foreground) * headroom * tone
+        hue = (pixels[:, :, 0] - pixels[:, :, 2]) / np.maximum(chroma, 1 / 255)
+        # A small warm/cool bias in smoother regions helps some equal-luminance series separate.
+        accent_gain = color * headroom * tone * (
+            0.19 * (0.25 + 0.75 * foreground) + 0.11 * hue * (1 - foreground)
+        )
 
         adjusted = tone - contrast * 1.35 * local_gain - emphasis * accent_gain
         strip = Image.fromarray(np.rint(np.clip(adjusted, 0, 1) * 255).astype(np.uint8))

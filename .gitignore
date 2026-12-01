@@ -225,3 +225,9 @@ __marimo__/
 # PrintFlow local tools and generated scratch files
 .uv-cache/
 tmp/
+/artifacts/
+/web/node_modules/
+/web/dist/
+/web/public/pdf-assets/
+/web/test-results/
+/web/playwright-report/
