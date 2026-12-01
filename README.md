@@ -1,8 +1,10 @@
 # PrintFlow
 
-[简体中文](README.zh-CN.md)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-PrintFlow prepares lecture PDFs for black-and-white printing and fits multiple slides onto each A4 sheet. It is built for students printing reference material for an open-book exam. Use PrintFlow in a browser, as a Windows desktop app, or from the command line. All three process documents locally and work without accounts or paid services.
+[Try online](https://qxder.github.io/PrintFlow/) · [Download for Windows](https://github.com/qxder/PrintFlow/releases) · [User guide](docs/user-guide.md)
+
+PrintFlow prepares lecture PDFs for black-and-white printing and fits multiple slides onto each A4 sheet. It is built for students printing reference material for an open-book exam. Use PrintFlow in a browser, as a Windows desktop app, or from the command line. All three process documents locally and work without accounts or paid services. The web and desktop apps follow the browser or Windows display language on first use. Choose **English** or **简体中文** in the toolbar to switch immediately and save your preference. In-app help follows the same choice.
 
 ## PrintFlow Web
 

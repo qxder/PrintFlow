@@ -6,6 +6,7 @@ import { grayPixels } from './enhance.ts';
 import { makeLayout } from './layout.ts';
 import type { Layout, Rect, Settings, Size } from './layout.ts';
 import type { Reply, Request } from './protocol.ts';
+import { isErrorCode } from './protocol.ts';
 import { MAX_OUTPUT, RasterPdf } from './raster-pdf.ts';
 
 const workerUrl = new URL(pdfWorkerUrl, self.location.href).href;
@@ -202,8 +203,11 @@ self.addEventListener('message', async (event: MessageEvent<Request>) => {
     }
   } catch (error) {
     const code = error instanceof Error ? error.message : '';
-    const known = ['spacing', 'encrypted', 'damaged', 'empty', 'browser', 'inputLimit', 'outputLimit', 'canvasLimit'];
-    reply({ type: 'error', code: known.includes(code) ? code : 'processing' });
-    if (!known.includes(code)) console.error(error);
+    if (isErrorCode(code)) {
+      reply({ type: 'error', code });
+    } else {
+      reply({ type: 'error', code: 'processing' });
+      console.error(error);
+    }
   }
 });

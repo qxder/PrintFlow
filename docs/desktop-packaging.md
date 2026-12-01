@@ -1,5 +1,7 @@
 # Windows desktop build
 
+[English](desktop-packaging.md) | [简体中文](desktop-packaging.zh-CN.md)
+
 The interface uses Python's standard Tkinter and themed ttk widgets. Tk ships with the Windows Python build and can share the existing PDF engine in one small portable application. TkinterDnD2 adds native PDF drag-and-drop. PySide6 offers richer widgets, styling, printing APIs and accessibility out of the box. It also brings Qt binaries and plugins, and redistribution under its community license requires complying with Qt's LGPLv3 or GPLv3 terms. PrintFlow needs only a print settings pane and an image preview, so it uses Tkinter/ttk. [Tkinter documentation](https://docs.python.org/3/library/tkinter.html) · [Qt for Python licensing](https://doc.qt.io/qtforpython-6/commercial/index.html)
 
 PyInstaller builds a portable folder with the runtime, Tcl/Tk, TkDnD, PDFium and the Python libraries. An onedir build avoids single-file unpacking at startup and makes the third-party notices easy to find. The manifest requests the current user's privileges and declares per-monitor DPI awareness. [PyInstaller documentation](https://pyinstaller.org/en/stable/) · [TkinterDnD2 packaging](https://pypi.org/project/tkinterdnd2/)

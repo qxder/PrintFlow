@@ -37,7 +37,7 @@ def check_cancelled(cancelled: CancelCheck | None) -> None:
 
 def _page_count(count: int) -> int:
     if count == 0:
-        raise PrintFlowError("The PDF contains no pages.")
+        raise PrintFlowError("The PDF contains no pages.", code="empty_pdf")
     return count
 
 
@@ -46,12 +46,13 @@ def _render_document(source: BinaryIO):
     try:
         with pdfium.PdfDocument(source) as document:
             if pdfium_raw.FPDF_GetSecurityHandlerRevision(document) != -1:
-                raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.")
+                raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.", code="encrypted")
             yield document
     except pdfium.PdfiumError as exc:
         if exc.err_code in (pdfium_raw.FPDF_ERR_PASSWORD, pdfium_raw.FPDF_ERR_SECURITY):
-            raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.") from exc
-        raise PrintFlowError(f"Could not render the PDF. It may be damaged or unsupported. {exc}") from exc
+            raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.", code="encrypted") from exc
+        raise PrintFlowError(f"Could not render the PDF. It may be damaged or unsupported. {exc}",
+                             code="damaged") from exc
 
 
 def inspect_pdf(path: Path, cancelled: CancelCheck | None = None) -> tuple[int, list[tuple[float, float]]]:
@@ -71,7 +72,8 @@ def inspect_pdf(path: Path, cancelled: CancelCheck | None = None) -> tuple[int, 
                         page.close()
                 return os.fstat(source.fileno()).st_size, sizes
     except OSError as exc:
-        raise PrintFlowError(f"Could not read the PDF. {exc}") from exc
+        code = "source_missing" if isinstance(exc, FileNotFoundError) else "read_failed"
+        raise PrintFlowError(f"Could not read the PDF. {exc}", code=code) from exc
 
 
 def _page_range(count: int, nup: int, sheet: int | None) -> range:
@@ -79,7 +81,7 @@ def _page_range(count: int, nup: int, sheet: int | None) -> range:
         return range(count)
     start = sheet * nup
     if not 0 <= start < count:
-        raise PrintFlowError("The requested preview sheet does not exist.")
+        raise PrintFlowError("The requested preview sheet does not exist.", code="preview_unavailable")
     return range(start, min(start + nup, count))
 
 
@@ -94,10 +96,10 @@ def _merge_page(sheet: PageObject, page: PageObject, layout: Layout, slot: int) 
         270: (0, 1, -1, 0, height, 0),
     }
     if rotation not in matrices:
-        raise PrintFlowError("The PDF contains a page with an invalid rotation.")
+        raise PrintFlowError("The PDF contains a page with an invalid rotation.", code="page_geometry")
     displayed = (height, width) if rotation in (90, 270) else (width, height)
     if min(width, height, page.user_unit) <= 0:
-        raise PrintFlowError("The PDF contains a page with invalid dimensions.")
+        raise PrintFlowError("The PDF contains a page with invalid dimensions.", code="page_geometry")
     size = PageSize(displayed[0] * page.user_unit, displayed[1] * page.user_unit)
     rect = layout.place(slot, size.width, size.height)
     transform = (Transformation().translate(-float(box.left), -float(box.bottom))
@@ -114,7 +116,7 @@ def _vector_pdf(source: BinaryIO, target: BinaryIO, header: bytes, layout: Layou
                 border: bool, progress: Progress, sheet_index: int | None) -> None:
     reader = PdfReader(source)
     if reader.is_encrypted:
-        raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.")
+        raise PrintFlowError("The PDF is encrypted. Provide an unlocked copy to PrintFlow.", code="encrypted")
     pages = _page_range(_page_count(len(reader.pages)), layout.nup, sheet_index)
     total = len(pages)
     writer = PdfWriter()
@@ -182,7 +184,7 @@ def _write_pdf(source: BinaryIO, target: BinaryIO, header: bytes, layout: Layout
         else:
             _raster_pdf(source, target, layout, mode, dpi, contrast, emphasis, border, progress, sheet_index)
     except (PyPdfError, KeyError, TypeError, OverflowError) as exc:
-        raise PrintFlowError(f"Could not read the PDF. It may be damaged or unsupported. {exc}") from exc
+        raise PrintFlowError(f"Could not read the PDF. It may be damaged or unsupported. {exc}", code="damaged") from exc
 
 
 def render_preview(input_path: Path, sheet: int, *, layout: Layout, mode: str, dpi: int, contrast: float,
@@ -222,9 +224,9 @@ def convert_pdf(input_path: Path, output_path: Path, *, layout: Layout = Layout(
 
     input_path, output_path = Path(input_path), Path(output_path)
     if os.path.lexists(output_path):
-        raise PrintFlowError(f"Output already exists. Choose a new path: {output_path}")
+        raise PrintFlowError(f"Output already exists. Choose a new path: {output_path}", code="exists")
     if not output_path.parent.is_dir():
-        raise PrintFlowError(f"Output directory does not exist: {output_path.parent}")
+        raise PrintFlowError(f"Output directory does not exist: {output_path.parent}", code="directory")
     def report_progress(done: int, total: int) -> None:
         check_cancelled(cancelled)
         if progress is not None:
@@ -245,9 +247,9 @@ def convert_pdf(input_path: Path, output_path: Path, *, layout: Layout = Layout(
         else:
             output_path.hardlink_to(temporary)
     except FileExistsError as exc:
-        raise PrintFlowError(f"Output already exists. Choose a new path: {output_path}") from exc
+        raise PrintFlowError(f"Output already exists. Choose a new path: {output_path}", code="exists") from exc
     except OSError as exc:
-        raise PrintFlowError(f"Could not read or write the PDF. {exc}") from exc
+        raise PrintFlowError(f"Could not read or write the PDF. {exc}", code="io") from exc
     finally:
         if temporary is not None:
             temporary.unlink(missing_ok=True)

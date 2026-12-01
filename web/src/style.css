@@ -32,6 +32,17 @@ button { border: 0; }
   border: 1px solid #44646c; font-size: .875rem; min-height: 36px;
 }
 .language:hover { background: #315562; }
+.quick-help {
+  display: flex; align-items: flex-start; gap: 14px; justify-content: space-between;
+  max-width: 1520px; margin: 18px auto 0; padding: 16px 20px;
+  border: 1px solid var(--line); border-radius: 14px; background: var(--panel);
+}
+.quick-help[hidden] { display: none; }
+.quick-help ol { margin: 9px 0 0; padding-inline-start: 22px; }
+.quick-help li + li { margin-top: 5px; }
+.quick-help button {
+  padding: 6px 12px; border-radius: 6px; background: #e3f1ee; color: var(--deep);
+}
 .workspace {
   display: grid; grid-template-columns: minmax(310px, 350px) minmax(0, 1fr); gap: 22px;
   max-width: 1570px; margin: 0 auto; padding: 25px;
@@ -143,10 +154,14 @@ progress { width: 100%; margin-top: 7px; }
   .controls { align-self: stretch; }
   .preview-stage { min-height: 270px; }
   .paper-grid.compare { grid-template-columns: minmax(0, 1fr); }
+  .quick-help { margin-inline: 15px; }
+  .top-actions { gap: 9px; }
 }
 @media (max-width: 405px) {
+  .topbar { flex-wrap: wrap; gap: 8px; }
   .top-actions { gap: 8px; }
-  .privacy { font-size: .75rem; max-width: 105px; line-height: 1.2; }
+  .language { padding-inline: 7px; }
+  .privacy { font-size: .75rem; max-width: 72px; line-height: 1.2; }
   .privacy svg { display: none; }
   .preview-top, .preview-tools { padding-inline: 12px; }
 }
@@ -154,5 +169,5 @@ progress { width: 100%; margin-top: 7px; }
   .brand { gap: 6px; }
   .brand img { width: 30px; height: 30px; }
   .brand h1 { font-size: 1.19rem; }
-  .language { padding-inline: 7px; }
+  .top-actions .privacy { display: none; }
 }

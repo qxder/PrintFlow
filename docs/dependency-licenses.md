@@ -1,5 +1,7 @@
 # Third-party licensing
 
+[English](dependency-licenses.md) | [简体中文](dependency-licenses.zh-CN.md)
+
 PrintFlow is MIT-licensed. `uv` installs dependencies separately and retains the notices in their distributions. PrintFlow's source tree does not redistribute the dependency wheels or binary libraries.
 
 | Dependency | Use | Upstream license |

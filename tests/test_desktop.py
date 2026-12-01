@@ -107,5 +107,5 @@ def test_stale_worker_messages_are_discarded():
 def test_bad_spacing_and_user_error_mapping():
     with pytest.raises(ValueError, match="leave no space"):
         read_settings({**DEFAULTS, "margin": "250"}, [])
-    assert error_code("The PDF is encrypted.") == "encrypted"
-    assert error_code("The PDF header is damaged.") == "damaged"
+    assert error_code(PrintFlowError("render engine diagnostics", code="encrypted")) == "encrypted"
+    assert error_code(PrintFlowError("render engine diagnostics", code="damaged")) == "damaged"

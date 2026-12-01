@@ -14,8 +14,9 @@ from PIL import Image, ImageTk
 
 from .brand import printflow_icon
 from .desktop_jobs import DesktopJobs
-from .desktop_strings import COPY
 from .layout import Layout, resolve_layout
+from .locales import CATALOGS, resolve_language, system_languages
+from .pdf_io import PrintFlowError
 from .pipeline import DPIS, MODES, convert_pdf, inspect_pdf, render_preview
 
 LIGHT = dict(window="#eff4f3", panel="#ffffff", stage="#e9efef", line="#d9e4e3",
@@ -56,15 +57,12 @@ def read_settings(values: dict, sizes: list[tuple[float, float]]) -> PrintSettin
 
 
 def error_code(error: object) -> str:
-    message = str(error).lower()
-    if "encrypted" in message:
-        return "encrypted"
-    if "already exists" in message:
-        return "exists"
-    if "directory" in message or "permission" in message:
-        return "directory"
-    if "damaged" in message or "no pages" in message:
-        return "damaged"
+    if isinstance(error, PrintFlowError):
+        return error.code
+    if isinstance(error, FileNotFoundError):
+        return "source_missing"
+    if isinstance(error, OSError):
+        return "io"
     return "failure"
 
 
@@ -97,7 +95,9 @@ class Desktop:
         self.jobs = DesktopJobs()
         self.path = preferences_path()
         self.preferences = load_preferences(self.path)
-        self.language = "en" if self.preferences.get("language") == "en" else "zh"
+        preference = self.preferences.get("language")
+        self.language_preference = preference if isinstance(preference, str) and preference in CATALOGS else None
+        self.language = resolve_language(self.language_preference, system_languages())
         self.dark = self.preferences.get("dark") is True
         self.recent = [p for p in self.preferences.get("recent", []) if isinstance(p, str)][:8] \
             if isinstance(self.preferences.get("recent"), list) else []
@@ -124,6 +124,8 @@ class Desktop:
         self.activity: str | None = None
         self.notice: str | None = None
         self.failure: str | None = None
+        self.progress_counts: tuple[int, int] | None = None
+        self.help_window: tk.Toplevel | None = None
         self.preview_timer: str | None = None
         self.image: Image.Image | None = None
         self.photo: ImageTk.PhotoImage | None = None
@@ -147,11 +149,13 @@ class Desktop:
         return round(value * self.ui_scale)
 
     def tr(self, key: str) -> str:
-        return COPY[self.language][key]
+        return CATALOGS[self.language].TEXT[key]
 
-    def flip_language(self) -> None:
-        self.language = "en" if self.language == "zh" else "zh"
+    def set_language(self, language: str) -> None:
+        self.language = self.language_preference = language
+        self.save_preferences()
         self.build()
+        self.language_picker.focus_set()
 
     def flip_theme(self) -> None:
         self.dark = not self.dark
@@ -159,10 +163,11 @@ class Desktop:
 
     def build(self) -> None:
         for child in self.root.winfo_children():
-            child.destroy()
+            if child is not self.help_window:
+                child.destroy()
         self.colors = DARK if self.dark else LIGHT
         c = self.colors
-        font = "Microsoft YaHei UI" if self.language == "zh" else "Segoe UI"
+        font = CATALOGS[self.language].FONT
         self.root.configure(background=c["window"])
         self.style.configure(".", font=(font, 10), background=c["panel"], foreground=c["text"],
                              fieldbackground=c["field"], bordercolor=c["line"],
@@ -192,7 +197,19 @@ class Desktop:
         top.pack(fill="x")
         tk.Label(top, image=self.icon, bg="#122b33").pack(side="left")
         tk.Label(top, text="PrintFlow", font=("Segoe UI", 17, "bold"), bg="#122b33", fg="white").pack(side="left", padx=9)
-        ttk.Button(top, text=self.tr("language"), command=self.flip_language).pack(side="right", padx=(8, 0))
+        languages = list(CATALOGS)
+        picker = ttk.Frame(top, style="Toolbar.TFrame")
+        self.style.configure("Toolbar.TFrame", background="#122b33")
+        picker.pack(side="right", padx=(8, 0))
+        tk.Label(picker, text=self.tr("language"), bg="#122b33", fg="#c0dfdb", font=(font, 9)).pack(
+            side="left", padx=(0, 5))
+        self.language_picker = ttk.Combobox(picker, values=[CATALOGS[key].NAME for key in languages],
+                                            state="readonly", width=12)
+        self.language_picker.current(languages.index(self.language))
+        self.language_picker.pack(side="left")
+        self.language_picker.bind("<<ComboboxSelected>>",
+                                  lambda _: self.set_language(languages[self.language_picker.current()]))
+        ttk.Button(top, text=self.tr("help"), command=self.show_help).pack(side="right", padx=(8, 0))
         ttk.Button(top, text=self.tr("light" if self.dark else "theme"), command=self.flip_theme).pack(side="right")
         tk.Label(top, text=self.tr("local"), bg="#122b33", fg="#c0dfdb", font=(font, 9)).pack(
             side="right", padx=self.px(15))
@@ -321,6 +338,34 @@ class Desktop:
         vscroll.grid(row=0, column=1, sticky="ns")
         self.canvas.bind("<Configure>", lambda _: self.paint_preview())
         self.refresh()
+        if self.help_window is not None:
+            self.populate_help()
+
+    def show_help(self) -> None:
+        if self.help_window is None:
+            self.help_window = tk.Toplevel(self.root)
+            self.help_window.transient(self.root)
+            self.help_window.protocol("WM_DELETE_WINDOW", self.close_help)
+            self.help_window.bind("<Escape>", self.close_help)
+            self.populate_help()
+        self.help_window.lift()
+
+    def close_help(self, _event=None) -> None:
+        if self.help_window is not None:
+            self.help_window.destroy()
+            self.help_window = None
+
+    def populate_help(self) -> None:
+        window = self.help_window
+        for child in window.winfo_children():
+            child.destroy()
+        window.title(self.tr("guide"))
+        panel = ttk.Frame(window, padding=self.px(18))
+        panel.pack(fill="both", expand=True)
+        ttk.Label(panel, text=self.tr("guide"), style="Heading.TLabel").pack(anchor="w", pady=(0, 9))
+        for step in CATALOGS[self.language].HELP:
+            ttk.Label(panel, text=step, wraplength=self.px(460), justify="left").pack(anchor="w", pady=(0, 8))
+        ttk.Button(panel, text=self.tr("close"), command=self.close_help).pack(anchor="e")
 
     def section(self, parent, key) -> None:
         ttk.Separator(parent).pack(fill="x", pady=(9, 5))
@@ -352,8 +397,11 @@ class Desktop:
     def refresh(self) -> None:
         active = self.activity in ("loading", "exporting")
         count = self.sheet_count()
+        pages = len(self.sizes)
+        page_unit = self.tr("page_unit" if pages == 1 else "pages_unit")
+        sheet_unit = self.tr("sheet_unit" if count == 1 else "sheets_unit")
         self.file_button.configure(text=(
-            self.source.name + ("\n" + self.tr("size").format(pages=len(self.sizes), size=self.file_bytes / 1024)
+            self.source.name + ("\n" + self.tr("size").format(pages=pages, page_unit=page_unit, size=self.file_bytes / 1024)
                                 if self.sizes else "")
         ) if self.source else self.tr("drop"), state="disabled" if self.activity == "exporting" else "normal")
         self.recent_menu.delete(0, "end")
@@ -364,7 +412,8 @@ class Desktop:
             settings = self.settings()
         except (tk.TclError, ValueError):
             settings = None
-        self.summary.configure(text=self.tr("count").format(pages=len(self.sizes), sheets=count,
+        self.summary.configure(text=self.tr("count").format(pages=pages, page_unit=page_unit, sheets=count,
+                               sheet_unit=sheet_unit,
                                orientation=self.tr(settings.layout.orientation)) if count and settings else "")
         self.export_button.configure(state="normal" if count and settings and not active else "disabled")
         self.cancel_button.configure(state="normal" if active else "disabled")
@@ -379,12 +428,21 @@ class Desktop:
         self.sheet_entry.configure(state="normal" if count else "disabled")
         self.sheet_label.configure(text=f"/ {count}")
         self.jump.set(str(self.sheet + 1) if count else "0")
-        self.status.configure(text=self.tr(self.failure or self.notice) if self.failure or self.notice else "",
-                              style="Error.TLabel" if self.failure else "Muted.TLabel")
+        self.refresh_status()
         self.paint_preview()
 
+    def refresh_status(self) -> None:
+        done, total = self.progress_counts or (0, 1)
+        self.progress.configure(value=done, maximum=max(1, total))
+        key = self.failure or self.notice
+        text = self.tr(key) if key else ""
+        if key == "exporting" and self.progress_counts:
+            text += f" {done}/{total}"
+        self.status.configure(text=text, style="Error.TLabel" if self.failure else "Muted.TLabel")
+
     def choose_source(self) -> None:
-        if path := filedialog.askopenfilename(parent=self.root, filetypes=[("PDF", "*.pdf")]):
+        if path := filedialog.askopenfilename(parent=self.root, title=self.tr("open"),
+                                              filetypes=[(self.tr("file_type"), "*.pdf")]):
             self.open_source(Path(path))
 
     def drop_source(self, event) -> None:
@@ -402,8 +460,8 @@ class Desktop:
 
     def choose_output(self) -> None:
         initial = Path(self.output.get())
-        if path := filedialog.asksaveasfilename(parent=self.root, initialfile=initial.name,
-                initialdir=str(initial.parent), defaultextension=".pdf", filetypes=[("PDF", "*.pdf")]):
+        if path := filedialog.asksaveasfilename(parent=self.root, title=self.tr("browse"), initialfile=initial.name,
+                initialdir=str(initial.parent), defaultextension=".pdf", filetypes=[(self.tr("file_type"), "*.pdf")]):
             self.output.set(path)
 
     def set_sheet(self, index: int) -> None:
@@ -469,7 +527,7 @@ class Desktop:
             self.photo = None
             key = "rendering" if self.activity == "rendering" else "empty"
             canvas.create_text(width / 2, height / 2, text=self.tr(key), fill=self.colors["muted"],
-                               font=("Segoe UI", 11), width=max(1, width - 42))
+                               font=(CATALOGS[self.language].FONT, 11), width=max(1, width - 42))
             canvas.configure(scrollregion=(0, 0, width, height))
             return
         padding = self.px(22)
@@ -509,7 +567,7 @@ class Desktop:
             self.root.after_cancel(self.preview_timer)
             self.preview_timer = None
         self.activity, self.notice, self.failure = activity, activity, None
-        self.progress.configure(value=0, maximum=1)
+        self.progress_counts = None
         self.jobs.start(task)
         self.refresh()
 
@@ -521,13 +579,12 @@ class Desktop:
     def poll(self) -> None:
         for message in self.jobs.poll():
             if message.kind == "progress":
-                done, total = message.value
-                self.progress.configure(value=done, maximum=total)
-                if self.notice != "canceling":
-                    self.status.configure(text=f"{self.tr('exporting')} {done}/{total}")
+                self.progress_counts = message.value
+                self.refresh_status()
                 continue
             activity, self.activity = self.activity, None
             self.notice = None
+            self.progress_counts = None
             if message.kind == "cancelled":
                 self.notice = "cancelled"
                 if activity == "exporting" and self.image is None:
@@ -557,8 +614,7 @@ class Desktop:
                 self.failure = "directory"
                 self.refresh()
 
-    def close(self) -> None:
-        self.jobs.close()
+    def save_preferences(self) -> None:
         try:
             values = {key: var.get() for key, var in self.parameters.items()}
             read_settings(values, self.sizes)
@@ -567,19 +623,27 @@ class Desktop:
         try:
             self.path.parent.mkdir(parents=True, exist_ok=True)
             temporary = self.path.with_suffix(".tmp")
-            temporary.write_text(json.dumps(dict(language=self.language, dark=self.dark, recent=self.recent,
-                                                 settings=values), ensure_ascii=False, indent=2), encoding="utf-8")
+            preferences = dict(dark=self.dark, recent=self.recent, settings=values)
+            if self.language_preference is not None:
+                preferences["language"] = self.language_preference
+            temporary.write_text(json.dumps(preferences, ensure_ascii=False, indent=2), encoding="utf-8")
             temporary.replace(self.path)
         except OSError:
             pass
+
+    def close(self) -> None:
+        self.jobs.close()
+        self.save_preferences()
         self.root.destroy()
 
 
 def main() -> int:
     from tkinterdnd2 import DND_FILES, TkinterDnD
 
-    parser = argparse.ArgumentParser(description="PrintFlow desktop")
-    parser.add_argument("file", nargs="?", type=Path, help="optional PDF to open")
+    language = resolve_language(load_preferences(preferences_path()).get("language"), system_languages())
+    copy = CATALOGS[language].TEXT
+    parser = argparse.ArgumentParser(description=copy["launcher_help"])
+    parser.add_argument("file", nargs="?", type=Path, help=copy["launcher_file"])
     args = parser.parse_args()
     dpi_awareness()
     root = TkinterDnD.Tk()

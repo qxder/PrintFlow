@@ -1,8 +1,10 @@
 # PrintFlow
 
-[English](README.md)
+[English](README.md) | [简体中文](README.zh-CN.md)
 
-PrintFlow 是面向大学生的课件打印工具。它能增强浅色文字、减轻均匀深底的耗墨，并将多张课件排到一张 A4 纸上。可直接使用网页版，也可运行 Windows 桌面版或 CLI。三个入口均在本地处理文件，无需上传、注册账号或付费。
+[在线体验](https://qxder.github.io/PrintFlow/) · [下载 Windows 桌面版](https://github.com/qxder/PrintFlow/releases) · [使用文档](docs/user-guide.zh-CN.md)
+
+PrintFlow 是面向大学生的课件打印工具。它能增强浅色文字、减轻均匀深底的耗墨，并将多张课件排到一张 A4 纸上。可直接使用网页版，也可运行 Windows 桌面版或 CLI。三个入口均在本地处理文件，无需上传、注册账号或付费。网页版和桌面版首次启动时分别跟随浏览器语言和 Windows 显示语言。通过工具栏选择 **English** 或 **简体中文** 可即时切换并保存偏好，应用内帮助也会同步切换。
 
 ## 网页版
 
@@ -36,7 +38,7 @@ uv sync --locked --extra desktop --group bundle
 uv run --locked --extra desktop --group bundle python packaging/build_windows.py
 ```
 
-x64 Windows 上构建后生成 `artifacts/PrintFlow/PrintFlow.exe` 和 `artifacts/PrintFlow-0.2.0-windows-x64.zip`。[技术选型、打包与验证说明](docs/desktop-packaging.md)
+x64 Windows 上构建后生成 `artifacts/PrintFlow/PrintFlow.exe` 和 `artifacts/PrintFlow-0.2.0-windows-x64.zip`。[技术选型、打包与验证说明](docs/desktop-packaging.zh-CN.md)
 
 ## 实际效果
 
@@ -123,4 +125,4 @@ uv run --locked --group examples python examples/make_demo.py --font NotoSansSC.
 
 ## 许可证
 
-项目采用 [MIT License](LICENSE)。运行依赖与样例嵌入字体的许可见[第三方许可说明](docs/dependency-licenses.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。
+项目采用 [MIT License](LICENSE)。运行依赖与样例嵌入字体的许可见[第三方许可说明](docs/dependency-licenses.zh-CN.md)，版本变更见 [CHANGELOG.md](CHANGELOG.md)。

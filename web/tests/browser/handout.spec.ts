@@ -4,6 +4,8 @@ import { fileURLToPath } from 'node:url';
 import { readFile } from 'node:fs/promises';
 import { join } from 'node:path';
 
+test.use({ locale: 'en-US' });
+
 const lecture = fileURLToPath(new URL('../../../examples/lecture-demo.pdf', import.meta.url));
 const encrypted = fileURLToPath(new URL('../../../tests/fixtures/encrypted.pdf', import.meta.url));
 const encryptedEmpty = fileURLToPath(new URL('../../../tests/fixtures/encrypted-empty-password.pdf', import.meta.url));
@@ -16,7 +18,6 @@ test('real upload, live preview and downloadable enhanced handout stay local', a
         !req.url().startsWith('http://127.0.0.1:4173/PrintFlow/'))) outbound.push(req.url());
   });
   await page.goto('./');
-  await page.getByRole('button', { name: 'English' }).click();
   await page.locator('input[type=file]').setInputFiles({
     name: '期末 复习.pdf', mimeType: 'application/pdf', buffer: await readFile(lecture),
   });
@@ -46,7 +47,6 @@ test('real upload, live preview and downloadable enhanced handout stay local', a
 test('mobile layout, stale proof cancellation, invalid file and cancel export', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 });
   await page.goto('./');
-  await page.getByRole('button', { name: 'English' }).click();
   const file = page.locator('input[type=file]');
   await file.setInputFiles({ name: 'broken.pdf', mimeType: 'application/pdf', buffer: Buffer.from('broken') });
   await expect(page.getByRole('alert')).toContainText('damaged');
@@ -76,7 +76,6 @@ test('rotated and cropped original can be previewed and exported as vectors', as
   p.drawText('Selectable slide', { x: 40, y: 63, size: 17 });
   source.addPage([200, 300]);
   await page.goto('./');
-  await page.getByRole('button', { name: 'English' }).click();
   await page.locator('input[type=file]').setInputFiles({
     name: 'rotated.pdf', mimeType: 'application/pdf', buffer: Buffer.from(await source.save()),
   });
@@ -93,7 +92,6 @@ test('rotated and cropped original can be previewed and exported as vectors', as
 
 test('encrypted PDFs are rejected and drag-and-drop still works', async ({ page }) => {
   await page.goto('./');
-  await page.getByRole('button', { name: 'English' }).click();
   const input = page.locator('input[type=file]');
   for (const source of [encrypted, encryptedEmpty]) {
     await input.setInputFiles(source);
@@ -119,7 +117,6 @@ test('600 DPI grayscale export completes across multiple sheets', async ({ page 
     slide.drawRectangle({ x: 45, y: 70, width: 590, height: 230, color: rgb(0.84, 0.35, 0.18) });
   }
   await page.goto('./');
-  await page.getByRole('button', { name: 'English' }).click();
   await page.getByRole('button', { name: 'Grayscale', exact: true }).click();
   await page.getByLabel('Output resolution').selectOption('600');
   await page.locator('input[type=file]').setInputFiles({

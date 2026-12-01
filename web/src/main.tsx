@@ -4,8 +4,8 @@ import { createRoot } from 'react-dom/client';
 import { DEFAULTS, makeLayout } from './layout.ts';
 import type { Layout, Settings, Size } from './layout.ts';
 import type { Reply, Request } from './protocol.ts';
-import { strings } from './strings.ts';
-import type { Copy, Language } from './strings.ts';
+import type { ErrorCode } from './protocol.ts';
+import { browserLanguage, catalogs, isLanguage, rememberLanguage } from './i18n/index.ts';
 import './style.css';
 
 function icon(path: ReactNode, size = 20) {
@@ -18,7 +18,13 @@ const fileIcon = icon(<><path d="M6 3h8l4 4v14H6zm8 0v5h4M9 12h6m-6 4h6"/></>, 2
 const lockIcon = icon(<><rect x="6" y="10" width="12" height="10" rx="2"/><path d="M8 10V7a4 4 0 1 1 8 0v3"/></>, 17);
 
 function workerJob(request: Request, callback: (data: Reply) => void) {
-  const worker = new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' });
+  let worker: Worker;
+  try {
+    worker = new Worker(new URL('./pdf-worker.ts', import.meta.url), { type: 'module' });
+  } catch {
+    queueMicrotask(() => callback({ type: 'error', code: 'browser' }));
+    return () => {};
+  }
   let live = true;
   const stop = () => { live = false; worker.terminate(); };
   worker.addEventListener('message', (event: MessageEvent<Reply>) => {
@@ -48,9 +54,11 @@ function Segments<T extends string | number>({ label, options, value, change }: 
 }
 
 function App() {
-  const [language, setLanguage] = useState<Language>(() => localStorage.getItem('printflow-language') === 'en' ? 'en' : 'zh');
+  const [language, setLanguage] = useState(browserLanguage);
+  const [helpOpen, setHelpOpen] = useState(false);
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [file, setFile] = useState<File>();
+  const [demoFile, setDemoFile] = useState(false);
   const [sizes, setSizes] = useState<Size[]>([]);
   const [sheet, setSheet] = useState(0);
   const [zoom, setZoom] = useState('fit');
@@ -60,15 +68,16 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [previewing, setPreviewing] = useState(false);
   const [drag, setDrag] = useState(false);
-  const [status, setStatus] = useState<Copy>();
-  const [error, setError] = useState<Copy>();
+  const [status, setStatus] = useState<'loading' | 'loadingDemo' | 'exporting' | 'downloaded' | 'canceled'>();
+  const [error, setError] = useState<ErrorCode | 'demoFailed'>();
   const [progress, setProgress] = useState<[number, number]>();
   const input = useRef<HTMLInputElement>(null);
   const active = useRef<() => void>(undefined);
   const demoRequest = useRef<AbortController>(undefined);
   const preview = useRef<() => void>(undefined);
   const fileVersion = useRef(0);
-  const copy = strings[language];
+  const copy = catalogs[language];
+  const fileName = demoFile ? copy.sampleName : file?.name;
   const sheetCount = Math.ceil(sizes.length / settings.nup);
   const index = Math.min(sheet, Math.max(0, sheetCount - 1));
   let layout: Layout | undefined;
@@ -76,8 +85,8 @@ function App() {
 
   useEffect(() => {
     document.documentElement.lang = copy.locale;
-    localStorage.setItem('printflow-language', language);
-  }, [language, copy.locale]);
+    document.querySelector('meta[name="description"]')?.setAttribute('content', copy.description);
+  }, [copy]);
 
   useEffect(() => () => {
     active.current?.();
@@ -99,7 +108,7 @@ function App() {
           setProof({ before: reply.before, after: reply.after });
           setPreviewing(false);
         } else if (reply.type === 'error') {
-          setError(reply.code as Copy);
+          setError(reply.code);
           setPreviewing(false);
         }
       });
@@ -119,12 +128,13 @@ function App() {
     if (key === 'nup') setSheet(0);
   }
 
-  function open(next: File) {
+  function open(next: File, sample = false) {
     fileVersion.current++;
     demoRequest.current?.abort();
     active.current?.();
     preview.current?.();
     setFile(next);
+    setDemoFile(sample);
     setSheet(0);
     setSizes([]);
     setProof(undefined);
@@ -143,7 +153,7 @@ function App() {
       setProgress(undefined);
       setStatus(undefined);
       if (reply.type === 'inspected') setSizes(reply.sizes);
-      if (reply.type === 'error') setError(reply.code as Copy);
+      if (reply.type === 'error') setError(reply.code);
     });
   }
 
@@ -157,17 +167,17 @@ function App() {
       const response = await fetch(import.meta.env.BASE_URL + 'pdf-assets/demo.pdf', { signal: request.signal });
       if (!response.ok) throw new Error();
       const pdf = await response.blob();
-      if (version === fileVersion.current) open(new File([pdf], 'Heat transfer · 热传递.pdf', { type: 'application/pdf' }));
+      if (version === fileVersion.current) open(new File([pdf], 'lecture-demo.pdf', { type: 'application/pdf' }), true);
     } catch {
       if (!request.signal.aborted && version === fileVersion.current) {
-        setError('damaged');
+        setError('demoFailed');
         setStatus(undefined);
       }
     }
   }
 
   function download() {
-    if (!file || !sizes.length || !layout || busy) return;
+    if (!file || !fileName || !sizes.length || !layout || busy) return;
     setError(undefined);
     setStatus('exporting');
     setBusy(true);
@@ -181,12 +191,12 @@ function App() {
       setBusy(false);
       setProgress(undefined);
       setStatus(reply.type === 'exported' ? 'downloaded' : undefined);
-      if (reply.type === 'error') setError(reply.code as Copy);
+      if (reply.type === 'error') setError(reply.code);
       if (reply.type === 'exported') {
         const url = URL.createObjectURL(reply.pdf);
         const link = document.createElement('a');
         link.href = url;
-        link.download = file.name.replace(/\.pdf$/i, '') + '-printflow.pdf';
+        link.download = fileName.replace(/\.pdf$/i, '') + '-printflow.pdf';
         document.body.append(link);
         link.click();
         link.remove();
@@ -209,7 +219,8 @@ function App() {
       value={Number.isNaN(settings[key]) ? '' : settings[key]}
       onChange={event => update(key, event.target.valueAsNumber)}/></label>;
   const slider = (key: 'contrast' | 'emphasis') =>
-    <label key={key} className="slider"><span>{copy[key]} <output>{settings[key].toFixed(1)}</output></span>
+    <label key={key} className="slider"><span>{copy[key]} <output>{settings[key].toLocaleString(copy.locale,
+      { minimumFractionDigits: 1, maximumFractionDigits: 1 })}</output></span>
       <input type="range" min={0} max={2} step={0.1} value={settings[key]} aria-label={copy[key]}
         onChange={event => update(key, event.target.valueAsNumber)}/></label>;
 
@@ -218,8 +229,28 @@ function App() {
       <div className="brand"><img src={import.meta.env.BASE_URL + 'printflow.svg'} alt="" width="36" height="36"/>
         <h1>PrintFlow</h1></div>
       <div className="top-actions"><span className="privacy">{lockIcon}{copy.local}</span>
-        <button type="button" className="language" onClick={() => setLanguage(language === 'zh' ? 'en' : 'zh')}>{copy.language}</button></div>
+        <button type="button" className="language" aria-controls="help" aria-expanded={helpOpen}
+          onClick={() => setHelpOpen(!helpOpen)}>{copy.help}</button>
+        <select className="language" aria-label={copy.language} value={language} onChange={event => {
+          const next = event.target.value;
+          if (isLanguage(next)) {
+            setLanguage(next);
+            rememberLanguage(next);
+          }
+        }}>
+          {Object.entries(catalogs).map(([key, catalog]) =>
+            <option key={key} value={key} lang={catalog.locale}>{catalog.name}</option>)}
+        </select>
+      </div>
     </header>
+    <section id="help" className="quick-help" hidden={!helpOpen} aria-labelledby="help-title">
+      <div><h2 id="help-title">{copy.guide}</h2>
+        <ol>{copy.helpSteps.map((step, i) => <li key={i}>{step}</li>)}</ol></div>
+      <button type="button" onClick={() => {
+        setHelpOpen(false);
+        document.querySelector<HTMLButtonElement>('[aria-controls="help"]')?.focus();
+      }}>{copy.close}</button>
+    </section>
     <main className="workspace">
       <aside className="controls" aria-label={copy.settings}>
         <h2>{copy.settings}</h2>
@@ -232,7 +263,7 @@ function App() {
             onDragLeave={() => setDrag(false)}
             onDrop={event => { event.preventDefault(); setDrag(false); const next = event.dataTransfer.files[0]; if (next) open(next); }}>
             <span className="drop-icon">{file ? fileIcon : uploadIcon}</span>
-            <span className="drop-text" title={file?.name}>{file?.name ?? copy.drop}
+            <span className="drop-text" title={fileName}>{fileName ?? copy.drop}
               {file && <small>{(file.size / 1024).toLocaleString(copy.locale, { maximumFractionDigits: 0 })} KB · {copy.change}</small>}
             </span>
           </button>
@@ -265,8 +296,8 @@ function App() {
           {(busy || loading) && <button type="button" className="cancel" onClick={cancel}>{copy.cancel}</button>}
         </div>
         {progress && <progress value={progress[0]} max={progress[1]} aria-label={busy ? copy.exporting : copy.loading}/>}
-        {status && <p className="status" role="status">{copy[status] as string}{progress && ` ${progress[0]}/${progress[1]}`}</p>}
-        {(error || !layout) && <p className="error" role="alert">{copy[error ?? 'spacing'] as string}</p>}
+        {status && <p className="status" role="status">{copy[status]}{progress && ` ${progress[0]}/${progress[1]}`}</p>}
+        {(error || !layout) && <p className="error" role="alert">{copy[error ?? 'spacing']}</p>}
       </aside>
       <section className="preview" aria-label={copy.preview}>
         <div className="preview-top">
